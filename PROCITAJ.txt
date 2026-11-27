@@ -1,0 +1,15 @@
+KALKULATOR KUHINJE I ORMARA – Milićević Tim
+
+Lokalno: otvorite index.html dvoklikom (Chrome, Edge, Firefox).
+  - Fontovi sa sajta se učitavaju sa interneta; bez interneta stranica
+    radi, samo sa sistemskim fontom.
+  - 3D radi i bez interneta (koristi se three.min.js iz ovog foldera).
+  - "Pošalji upit" otvara vaš e-mail program dok se ne podesi server za upit.
+
+Fajlovi:
+  index.html    – stranica sa kalkulatorom
+  cene.js       – SVE CENE (menjajte samo brojeve)
+  three.min.js  – 3D biblioteka (rezerva ako CDN ne radi)
+
+Vercel: ceo folder u GitHub repo -> vercel.com -> Add New -> Project ->
+  Framework Preset: Other, Build Command i Output Directory prazni -> Deploy.

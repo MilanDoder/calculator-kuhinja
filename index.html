@@ -3,258 +3,349 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kalkulator kuhinje i ormara</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>window.THREE||document.write('<script src="three.min.js"><\/script>')</script>
-<!-- SVE CENE SU U FAJLU cene.js -->
-<script src="cene.js"></script>
+<title>Kalkulator nameštaja – Milićević Tim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-  /* VOICE: praktičan konfigurator za kupca, mirno i jasno
-     IDEA: radionički crtež – kuhinja ili ormar kao numerisani moduli na zidovima A/B/C
-     PICTURE: živi 3D model koji se menja sa svakim izborom
-     COLOUR and TYPE: belo, grafit, jedan crveni akcenat (podesiv); sistemski sans
-     LAYOUT: izbor proizvoda na vrhu, pa koraci + 3D + uređivač, desno lepljivi pregled i cena */
-  
-  :root{--akcenat:#c7262d;--akcenat-blago:rgba(199,38,45,.08);--tekst:#1f2a37;--blago:rgba(31,42,55,.64);--polje:#f7f7f8;--linija:#e5e7eb;--greska:#b91c1c;--pozadina:#fff;--radijus:10px}
-  *{box-sizing:border-box;min-width:0}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tekst);background:#f3f4f6;line-height:1.45;overflow-x:clip}
-  button{font:inherit;color:inherit}
-  .kk{max-width:1240px;margin:24px auto;padding:0 16px}
-  .kk-naslov{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;margin:0 0 6px}
-  .kk-podnaslov{color:var(--blago);margin:0 0 20px;font-size:15px}
-  .kk-raspored{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-  @media(max-width:980px){.kk-raspored{grid-template-columns:1fr}}
-  .kk-telo,.kk-strana,.kk-upit-blok{background:var(--pozadina);border:1px solid var(--linija);border-radius:14px;padding:22px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
-  .kk-strana{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
-  @media(max-width:980px){.kk-strana{position:static;max-height:none}}
-  .kk-sekcija{padding:4px 0 20px}
-  .kk-sekcija+.kk-sekcija{border-top:1px solid var(--linija);padding-top:20px}
-  .kk-sekcija-naslov{font-size:18px;font-weight:800;margin:0 0 12px}
-  .kk-naziv{font-size:15px;font-weight:700;margin:0 0 10px}
-  .kk-polje+.kk-polje{margin-top:18px}
-  .kk-opcije{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-  .kk-opcije.kk-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .kk-opcije.kk-5{grid-template-columns:repeat(5,minmax(0,1fr))}
-  @media(max-width:700px){.kk-opcije.kk-5{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media(max-width:460px){.kk-opcije.kk-5,.kk-opcije.kk-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .kk-opcija{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;border:1.5px solid var(--linija);border-radius:var(--radijus);background:var(--polje);overflow:hidden;transition:border-color .15s,box-shadow .15s}
-  .kk-opcija:hover{border-color:#c9ccd2}
-  .kk-opcija:focus-visible,.kk-seg button:focus-visible,.kk-chip:focus-visible,.kk-boja:focus-visible,.kk-stepper button:focus-visible,.kk-dugme:focus-visible{outline:2px solid var(--akcenat);outline-offset:2px}
-  .kk-opcija.izabrano{border-color:var(--akcenat);box-shadow:0 0 0 3px var(--akcenat-blago);background:#fff}
-  .kk-slika{aspect-ratio:4/3;width:100%;display:block;background:#fff;border-bottom:1px solid var(--linija)}
-  .kk-slika svg{width:100%;height:100%;display:block}
-  .kk-opcija-dno{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;font-size:13.5px;min-height:44px}
-  .kk-opcija-cena{display:block;font-size:12px;color:var(--blago)}
-  .kk-oznaka{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid #9aa1ab;position:relative;background:#fff}
-  .kk-multi .kk-oznaka{border-radius:5px}
-  .izabrano .kk-oznaka{border-color:var(--akcenat)}
-  .izabrano .kk-oznaka::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--akcenat)}
-  .kk-multi .izabrano .kk-oznaka{background:var(--akcenat)}
-  .kk-multi .izabrano .kk-oznaka::after{inset:auto;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;border-radius:0;background:none;transform:rotate(45deg)}
-  .kk-zidovi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px}
-  .kk-unos-kutija{display:flex;border:1px solid var(--linija);border-radius:var(--radijus);background:var(--polje);overflow:hidden;height:44px}
-  .kk-unos-kutija:focus-within{border-color:var(--akcenat)}
-  .kk-unos{flex:1;min-width:0;border:0;background:transparent;padding:0 12px;font:inherit;font-size:16px;color:inherit;outline:none}
-  .kk-jedinica{display:flex;align-items:center;padding:0 12px;color:var(--blago);font-size:13px;border-left:1px solid var(--linija)}
-  .kk-granice,.kk-pomoc{font-size:12.5px;color:var(--blago);margin:6px 0 0}
-  .kk-alati{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-  .kk-viewport{position:relative;height:clamp(320px,50vw,500px);border-radius:12px;overflow:hidden;background:linear-gradient(#fbfbfc,#e8eaed);border:1px solid var(--linija)}
-  .kk-viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  .kk-viewport canvas:active{cursor:grabbing}
-  .kk-3d-poruka{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--blago);font-size:14px;pointer-events:none}
-  .kk-3d-dno{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
-  @media(max-width:720px){.kk-3d-dno{grid-template-columns:1fr}}
-  .kk-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--linija);border-radius:10px;overflow:hidden;background:#fff}
-  .kk-seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;border-right:1px solid var(--linija);min-height:38px;display:flex;align-items:center;gap:6px}
-  .kk-seg button:last-child{border-right:0}
-  .kk-seg button[aria-pressed=true]{background:var(--akcenat);color:#fff}
-  .kk-seg.puno{display:flex}.kk-seg.puno button{flex:1 1 0;flex-direction:column;justify-content:center;text-align:center;gap:1px;padding:8px 10px}
-  .kk-seg.kolona{display:flex;flex-direction:column}
-  .kk-seg.kolona button{border-right:0;border-bottom:1px solid var(--linija);justify-content:space-between;gap:10px}
-  .kk-seg.kolona button:last-child{border-bottom:0}
-  .kk-seg.mreza{display:grid;grid-template-columns:1fr 1fr}
-  .kk-seg.mreza button{border-bottom:1px solid var(--linija)}
-  .kk-seg small{font-weight:500;opacity:.8;white-space:nowrap}
-  .kk-zid{border:1px solid var(--linija);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--polje)}
-  .kk-zid-naslov{font-weight:800;margin-bottom:8px}
-  .kk-zid-red{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}
-  .kk-stepper-l{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--blago)}
-  .kk-stepper{display:inline-flex;align-items:center;border:1px solid var(--linija);border-radius:8px;background:#fff;height:38px;color:var(--tekst)}
-  .kk-stepper button{all:unset;cursor:pointer;width:38px;height:100%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
-  .kk-stepper button:disabled{opacity:.3;cursor:default}
-  .kk-stepper span{min-width:30px;text-align:center;font-weight:700;font-size:15px}
-  .kk-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
-  .kk-chip{all:unset;cursor:pointer;font-size:12.5px;padding:6px 10px;border-radius:999px;border:1px solid var(--linija);background:#fff;white-space:nowrap}
-  .kk-chip:hover{border-color:#c9ccd2}
-  .kk-chip.izabrano{border-color:var(--akcenat);background:var(--akcenat);color:#fff}
-  .kk-chip.upoz{border-color:var(--greska)}
-  .kk-sirina{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .kk-sirina-unos{width:210px;height:40px;background:#fff}
-  .kk-sirina-k{all:unset;cursor:pointer;padding:0 11px;font-weight:700;font-size:13px;display:flex;align-items:center}
-  .kk-sirina-k:first-child{border-right:1px solid var(--linija)}.kk-sirina-k:last-child{border-left:1px solid var(--linija)}
-  .kk-sirina-k:focus-visible,.kk-sirina-auto:focus-visible{outline:2px solid var(--akcenat);outline-offset:2px}
-  .kk-sirina-auto{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 12px;min-height:40px;border:1px solid var(--linija);border-radius:8px;font-size:13px;font-weight:600;background:#fff}
-  .kk-sirina-auto[aria-pressed=true]{background:var(--akcenat);color:#fff;border-color:var(--akcenat)}
-  .kk-chip.rucno::after{content:" ✎";opacity:.75}
-  .kk-upozorenje{color:var(--greska);font-size:12.5px;margin-top:8px;font-weight:600}
-  .kk-editor{border:1px solid var(--linija);border-radius:10px;padding:14px;background:#fff}
-  .kk-editor-naslov{font-weight:800;font-size:15px}
-  .kk-editor-pod{font-size:12.5px;color:var(--blago)}
-  .kk-ed-polje{margin-top:14px}
-  .kk-ed-naziv{font-size:12.5px;font-weight:700;margin-bottom:6px}
-  .kk-ed-red{display:flex;flex-wrap:wrap;gap:14px}
-  .kk-boje{display:flex;flex-wrap:wrap;gap:8px}
-  .kk-boja{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 10px 5px 5px;border:1px solid var(--linija);border-radius:999px;background:#fff}
-  .kk-boja i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.18)}
-  .kk-boja[aria-pressed=true]{border-color:var(--akcenat);box-shadow:0 0 0 3px var(--akcenat-blago)}
-  .kk-ed-cena{margin-top:14px;padding-top:10px;border-top:1px dashed var(--linija);display:flex;justify-content:space-between;font-weight:700;font-size:14px}
-  .kk-ed-cena span:last-child{white-space:nowrap}
-  .kk-stavke{list-style:none;margin:0 0 14px;padding:0}
-  .kk-stavke li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;border-bottom:1px dashed var(--linija);font-size:13.5px}
-  .kk-stavke .n{color:var(--blago)}.kk-stavke .v{grid-column:1;font-weight:600}
-  .kk-stavke .c{grid-column:2;grid-row:1/span 2;align-self:center;white-space:nowrap;font-weight:700;text-align:right}
-  .kk-prazno{color:var(--blago);font-size:13.5px;margin:0 0 14px}
-  .kk-zbir{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:14px;border-radius:var(--radijus);background:var(--akcenat-blago)}
-  .kk-zbir-naziv{font-weight:700;font-size:15px}.kk-zbir-desno{text-align:right}
-  .kk-zbir-stara{display:block;text-decoration:line-through;color:var(--blago);font-size:14px}
-  .kk-zbir-iznos{font-size:clamp(22px,2.4vw,26px);font-weight:800;color:var(--akcenat);white-space:nowrap}
-  .kk-popust{margin-top:8px;font-size:13px;font-weight:700;color:var(--akcenat)}
-  .kk-napomena{font-size:12px;color:var(--blago);margin-top:10px}
-  .kk-dugme{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--radijus);font-weight:700;font-size:14px;text-align:center}
-  .kk-dugme svg{width:18px;height:18px}
-  .kk-primarno{background:var(--akcenat);color:#fff}.kk-primarno:hover{filter:brightness(.93)}
-  .kk-sekundarno{border:1px solid var(--linija);background:#fff;color:var(--tekst)}.kk-sekundarno:hover{border-color:#c9ccd2}
-  .kk-wa{background:#25d366;color:#fff}.kk-vb{background:#7360f2;color:#fff}
-  .kk-link{all:unset;cursor:pointer;color:var(--blago);font-size:13px;margin-top:12px;display:inline-block}
-  .kk-link:hover{color:var(--tekst)}
-  .kk-akcije{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-  .kk-akcije .kk-siroko{grid-column:1/-1}
-  .kk-obavestenje{margin-top:12px;padding:10px 12px;border-radius:var(--radijus);background:#1f2a37;color:#fff;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .kk-obavestenje button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline}
-  .kk-upit-blok{margin-top:20px;max-width:760px}
-  .kk-upit-naslov{font-weight:800;font-size:18px;margin:0 0 4px}
-  .kk-upit-uvod{font-size:14px;color:var(--blago);margin:0 0 14px}
-  .kk-upit-mreza{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-  @media(max-width:560px){.kk-upit-mreza{grid-template-columns:1fr}}
-  .kk-upit label.kk-up{display:block;margin-bottom:12px;font-size:13px;font-weight:600}
-  .kk-upit label.kk-up.siroko{grid-column:1/-1}
-  .kk-upit input[type=text],.kk-upit input[type=tel],.kk-upit input[type=email],.kk-upit textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--linija);border-radius:8px;background:var(--polje);padding:10px 12px;font:inherit;font-size:16px;color:inherit}
-  .kk-upit input:focus,.kk-upit textarea:focus{outline:none;border-color:var(--akcenat)}
-  .kk-zamka{position:absolute!important;left:-9999px!important;opacity:0;height:0;width:0}
-  .kk-skica{border:1px dashed #c9ccd2;border-radius:var(--radijus);padding:12px;margin-bottom:12px;font-size:13px}
-  .kk-skica-lista{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .kk-skica-sl{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--linija)}
-  .kk-skica-sl img{width:100%;height:100%;object-fit:cover}
-  .kk-skica-sl button{all:unset;cursor:pointer;position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;text-align:center;line-height:19px;font-size:14px}
-  .kk-saglasnost{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 12px}
-  .kk-upit-poruka{font-size:13px;margin-bottom:8px;min-height:1em}
-  .kk-upit-poruka.greska{color:var(--greska)}
-  .kk-hvala{padding:14px;border-radius:var(--radijus);background:#ecfdf3;color:#05603a;font-weight:600;font-size:14px}
-  .kk-traka{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--linija);box-shadow:0 -6px 18px rgba(0,0,0,.08);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .kk-traka-naziv{display:block;font-size:12px;color:var(--blago)}
-  .kk-traka-iznos{font-size:19px;font-weight:800;color:var(--akcenat)}
-  [hidden]{display:none!important}
+/* ===== OVO VEĆ POSTOJI NA SAJTU – služi samo da pregled izgleda isto kao sajt ===== */
+:root{
+  --bg:#ECEEE9; --surface:#F7F8F4; --paper:#F3F4EF; --ink:#1D231F; --muted:#5C6660; --line:#C9D0C8;
+  --oak:#9C5F27; --oak-soft:#E7D5C0; --onoak:#FFF8F0; --dark:#151916; --ondark:#EEF1EC;
+  --f-display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --s3:clamp(2rem,4.5vw,3.1rem); --r:14px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.6;overflow-x:hidden}
+h1,h2,h3{font-family:var(--f-display);line-height:1.02;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--f-mono);font-size:.8rem;letter-spacing:.02em}
+.eyebrow{font-family:var(--f-mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.14em;color:var(--oak)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 .95rem var(--f-body);padding:.78em 1.25em;border-radius:999px;border:1px solid;background:transparent;color:inherit;text-decoration:none;cursor:pointer;position:relative;overflow:hidden;isolation:isolate;transition:color .35s var(--ease),transform .25s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--oak);transform:translateY(101%);transition:transform .45s var(--ease);z-index:-1}
+.btn:hover{color:var(--onoak);border-color:var(--oak)}
+.btn:hover::before{transform:none}
+.btn.fill{background:var(--oak);border-color:var(--oak);color:var(--onoak)}
+.btn.fill::before{background:var(--ink)}
+.btn.fill:hover{color:var(--bg);border-color:var(--ink)}
+.btn .arr{transition:transform .35s var(--ease)}
+.btn:hover .arr{transform:translateX(4px)}
+section{padding-block:clamp(64px,9vw,120px)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-bottom:clamp(28px,4vw,52px)}
+.sec-head h2{font-size:var(--s3);font-weight:720;margin-top:10px}
+.sec-head p{color:var(--muted);max-width:52ch;margin:0}
+@media(max-width:820px){.sec-head{grid-template-columns:1fr}}
+.cfg-sec{background:var(--surface);border-block:1px solid var(--line)}
+.fl{position:relative;display:block}
+.fl input,.fl select,.fl textarea{font:inherit;font-size:1rem;padding:1.35em .9em .5em;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ondark);width:100%;min-width:0;transition:border-color .25s,background .25s;color-scheme:dark}
+.fl textarea{min-height:110px;resize:vertical}
+.fl span{position:absolute;left:.95em;top:1em;font-size:.95rem;opacity:.6;pointer-events:none;transition:all .25s var(--ease)}
+.fl input:focus,.fl select:focus,.fl textarea:focus{outline:none;border-color:#E7B07A;background:rgba(255,255,255,.08)}
+.fl input:focus+span,.fl input:not(:placeholder-shown)+span,.fl textarea:focus+span,.fl textarea:not(:placeholder-shown)+span,.fl.fixed span{top:.45em;font-size:.68rem;opacity:.75;font-family:var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
+.fl.err input{border-color:#E07A6A}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<style>
+/* ===== KALKULATOR KUHINJE I ORMARA (Milićević Tim) – sve klase počinju sa kk- ===== */
+.kk-wrap *,.kk-wrap *::before,.kk-wrap *::after{box-sizing:border-box;min-width:0}
+.kk-wrap [hidden],.kk-traka[hidden]{display:none!important}
+.kk-wrap button{font:inherit;color:inherit}
+.kk-app,.kk-upit-blok{scroll-margin-top:96px}
 
-  /* --- samo kuhinja --- */
-  .kk-opcije.kk-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-  @media(max-width:560px){.kk-opcije.kk-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:560px){.kk-zidovi{grid-template-columns:1fr 1fr}}
-  .kk-seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;border-right:1px solid var(--linija);min-height:38px;display:flex;align-items:center}
-  .kk-seg button{gap:6px}
-  .kk-chips-naziv{font-size:12px;color:var(--blago);width:40px}
-  .kk-stavke .n{color:var(--blago)}
-  .kk-stavke .v{grid-column:1;font-weight:600}
-  .kk-zbir-naziv{font-weight:700;font-size:15px}
-  .kk-zbir-desno{text-align:right}
-  .kk-skica ol{margin:6px 0 10px;padding-left:18px;color:var(--blago)}
-  /* --- izbor proizvoda --- */
-  .kk-izbor{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:600px){.kk-izbor{grid-template-columns:1fr}}
-  .kk-izbor-opcija{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:16px;padding:16px 18px;background:#fff;border:1.5px solid var(--linija);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.05);transition:border-color .15s,box-shadow .15s}
-  .kk-izbor-opcija:hover{border-color:#c9ccd2}
-  .kk-izbor-opcija:focus-visible{outline:2px solid var(--akcenat);outline-offset:2px}
-  .kk-izbor-opcija.izabrano{border-color:var(--akcenat);box-shadow:0 0 0 3px var(--akcenat-blago)}
-  .kk-izbor-opcija svg{flex:none;width:clamp(76px,12vw,112px);height:auto}
-  .kk-izbor-naziv{display:block;font-size:clamp(19px,2.2vw,24px);font-weight:800;line-height:1.1}
-  .kk-izbor-opis{display:block;font-size:13.5px;color:var(--blago);margin-top:4px}
-  .kk-izbor-opcija .kk-oznaka{margin-left:auto}
-  .kk-app>.kk-naslov{font-size:clamp(20px,2.4vw,26px)}
-  .kk-app{margin-top:8px}
+/* izbor proizvoda */
+.kk-izbor{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.kk-izbor{grid-template-columns:1fr}}
+.kk-izbor-opcija{appearance:none;-webkit-appearance:none;text-align:left;cursor:pointer;display:flex;align-items:center;gap:18px;padding:16px 20px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);transition:border-color .25s,background .25s,box-shadow .25s}
+.kk-izbor-opcija:hover{border-color:var(--ink)}
+.kk-izbor-opcija:focus-visible{outline:2px solid var(--oak);outline-offset:2px}
+.kk-izbor-opcija.izabrano{border-color:var(--oak);background:var(--oak-soft);box-shadow:inset 0 0 0 1px var(--oak)}
+.kk-izbor-opcija svg{flex:none;width:clamp(72px,10vw,104px);height:auto}
+.kk-izbor-naziv{display:block;font:720 clamp(1.4rem,2.4vw,1.9rem)/1.05 var(--f-display);letter-spacing:-.02em}
+.kk-izbor-opis{display:block;font-size:.9rem;color:var(--muted);margin-top:6px;line-height:1.45}
+.kk-izbor-opcija .kk-oznaka{margin-left:auto}
+
+/* naslov kalkulatora */
+.kk-app{margin-top:clamp(28px,4vw,48px);padding-top:clamp(28px,4vw,44px);border-top:1px solid var(--line)}
+.kk-naslov{font:720 clamp(1.7rem,3vw,2.3rem)/1.05 var(--f-display);letter-spacing:-.02em;margin:0}
+.kk-podnaslov{color:var(--muted);margin:10px 0 clamp(22px,3vw,32px);max-width:62ch}
+
+/* raspored */
+.kk-raspored{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:clamp(20px,3vw,36px);align-items:start}
+@media(max-width:1000px){.kk-raspored{grid-template-columns:1fr}}
+.kk-telo{display:block}
+.kk-sekcija{padding:0 0 30px}
+.kk-sekcija+.kk-sekcija{border-top:1px solid var(--line);padding-top:30px}
+.kk-sekcija-naslov{font:700 1.35rem/1.1 var(--f-display);letter-spacing:-.01em;margin:0 0 18px}
+.kk-naziv,.kk-ed-naziv{font-family:var(--f-mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 10px;font-weight:400}
+.kk-ed-naziv{font-size:.68rem;margin-bottom:8px}
+.kk-polje+.kk-polje{margin-top:22px}
+.kk-pomoc,.kk-granice{font-size:.82rem;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.kk-granice{font:400 .68rem var(--f-mono);letter-spacing:.04em}
+
+/* kartice */
+.kk-opcije{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.kk-opcije.kk-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kk-opcije.kk-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kk-opcije.kk-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:720px){.kk-opcije.kk-5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.kk-opcije.kk-4,.kk-opcije.kk-3,.kk-opcije.kk-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kk-opcija{appearance:none;-webkit-appearance:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden;transition:border-color .25s,background .25s,box-shadow .25s}
+.kk-opcija:hover{border-color:var(--ink)}
+.kk-opcija.izabrano{border-color:var(--oak);background:var(--oak-soft);box-shadow:inset 0 0 0 1px var(--oak)}
+.kk-opcija:focus-visible,.kk-seg button:focus-visible,.kk-chip:focus-visible,.kk-boja:focus-visible,.kk-stepper button:focus-visible,.kk-dugme:focus-visible,.kk-sirina-k:focus-visible,.kk-sirina-auto:focus-visible,.kk-link:focus-visible{outline:2px solid var(--oak);outline-offset:2px}
+.kk-slika{display:block;aspect-ratio:4/3;width:100%;background:var(--surface);border-bottom:1px solid var(--line)}
+.kk-slika svg{display:block;width:100%;height:100%}
+.kk-opcija-dno{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:.6em .8em;min-height:48px;font-weight:500;font-size:.92rem;line-height:1.25}
+.kk-opcija-dno>span:first-child{overflow-wrap:anywhere}
+.kk-opcija-cena{display:block;font:400 .7rem var(--f-mono);color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.kk-oznaka{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);position:relative;transition:.2s}
+.izabrano .kk-oznaka{border-color:var(--oak)}
+.izabrano .kk-oznaka::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--oak)}
+.kk-multi .kk-oznaka{width:20px;height:20px;border-radius:6px}
+.kk-multi .izabrano .kk-oznaka{background:var(--oak)}
+.kk-multi .izabrano .kk-oznaka::after{inset:auto;left:5px;top:5px;width:8px;height:4px;border-radius:0;background:none;border-left:2px solid var(--onoak);border-bottom:2px solid var(--onoak);transform:rotate(-45deg)}
+
+/* unos brojeva */
+.kk-zidovi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:20px}
+@media(max-width:560px){.kk-zidovi{grid-template-columns:1fr 1fr}}
+.kk-unos-kutija{display:flex;align-items:stretch;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.kk-unos-kutija:hover{border-color:var(--ink)}
+.kk-unos-kutija:focus-within{border-color:var(--oak);box-shadow:0 0 0 3px rgba(156,95,39,.16)}
+.kk-unos{flex:1;min-width:0;border:0;background:transparent;padding:0 12px;font:500 1.05rem var(--f-body);font-variant-numeric:tabular-nums;color:inherit;outline:none;-moz-appearance:textfield}
+.kk-unos::-webkit-outer-spin-button,.kk-unos::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.kk-jedinica{display:flex;align-items:center;padding:0 12px;font:500 .72rem var(--f-mono);color:var(--muted);border-left:1px solid var(--line);text-transform:uppercase;letter-spacing:.06em}
+
+/* 3D */
+.kk-alati{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.kk-viewport{position:relative;height:clamp(320px,48vw,520px);border-radius:var(--r);overflow:hidden;background:linear-gradient(#F7F8F4,#E2E5DE);border:1px solid var(--line)}
+.kk-viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.kk-viewport canvas:active{cursor:grabbing}
+.kk-3d-poruka{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:.92rem;pointer-events:none}
+.kk-3d-dno{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media(max-width:760px){.kk-3d-dno{grid-template-columns:1fr}}
+
+/* segmentni izbor */
+.kk-seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.kk-seg button{appearance:none;-webkit-appearance:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px;padding:.5em .95em;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500;font-size:.88rem;line-height:1.25;transition:.25s}
+.kk-seg button:hover{border-color:var(--ink)}
+.kk-seg button[aria-pressed=true]{border-color:var(--oak);background:var(--oak-soft);box-shadow:inset 0 0 0 1px var(--oak)}
+.kk-seg small{font:400 .68rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.kk-seg.puno{display:flex}
+.kk-seg.puno button{flex:1 1 0;flex-direction:column;justify-content:center;text-align:center;gap:2px}
+.kk-seg.kolona{display:flex;flex-direction:column}
+.kk-seg.kolona button{justify-content:space-between;gap:10px;text-align:left}
+.kk-seg.mreza{display:grid;grid-template-columns:1fr 1fr}
+.kk-alati .kk-seg button{min-height:36px;padding:.4em .9em;font-size:.84rem}
+
+/* zidovi i delovi */
+.kk-zid{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--paper)}
+.kk-zid-naslov{font:700 1.05rem/1.2 var(--f-display);margin-bottom:12px}
+.kk-zid-red{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:8px}
+.kk-stepper-l{display:flex;flex-direction:column;gap:6px;font:400 .66rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.kk-stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);height:40px;color:var(--ink);overflow:hidden}
+.kk-stepper button{appearance:none;-webkit-appearance:none;border:0;background:transparent;cursor:pointer;width:40px;height:100%;display:grid;place-items:center;font-size:1.15rem;font-weight:500;transition:background .2s}
+.kk-stepper button:hover:not(:disabled){background:var(--oak-soft)}
+.kk-stepper button:disabled{opacity:.3;cursor:default}
+.kk-stepper span{min-width:34px;text-align:center;font:600 .95rem var(--f-body);font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;color:var(--ink)}
+.kk-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.kk-chips-naziv{font:400 .66rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);width:44px}
+.kk-chip{appearance:none;-webkit-appearance:none;cursor:pointer;font-size:.8rem;font-weight:500;padding:.4em .8em;border-radius:999px;border:1px solid var(--line);background:var(--bg);white-space:nowrap;transition:.2s}
+.kk-chip:hover{border-color:var(--ink)}
+.kk-chip.izabrano{border-color:var(--oak);background:var(--oak);color:var(--onoak)}
+.kk-chip.upoz{border-color:#B5462E}
+.kk-chip.rucno::after{content:" ✎";opacity:.75}
+.kk-upozorenje{color:#A8402A;font-size:.82rem;margin-top:8px;font-weight:600;line-height:1.4}
+
+/* širina elementa */
+.kk-sirina{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kk-sirina-unos{width:220px;height:42px}
+.kk-sirina-k{appearance:none;-webkit-appearance:none;border:0;background:transparent;cursor:pointer;padding:0 11px;font:600 .78rem var(--f-mono);display:flex;align-items:center;transition:background .2s}
+.kk-sirina-k:hover{background:var(--oak-soft)}
+.kk-sirina-k:first-child{border-right:1px solid var(--line)}
+.kk-sirina-k:last-child{border-left:1px solid var(--line)}
+.kk-sirina-auto{appearance:none;-webkit-appearance:none;cursor:pointer;padding:.5em .95em;min-height:42px;border:1px solid var(--line);border-radius:10px;font-size:.86rem;font-weight:500;background:var(--bg);transition:.2s}
+.kk-sirina-auto:hover{border-color:var(--ink)}
+.kk-sirina-auto[aria-pressed=true]{border-color:var(--oak);background:var(--oak-soft);box-shadow:inset 0 0 0 1px var(--oak)}
+
+/* uređivač elementa */
+.kk-editor{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.kk-editor-naslov{font:700 1.1rem/1.2 var(--f-display)}
+.kk-editor-pod{font:400 .72rem var(--f-mono);color:var(--muted);margin-top:4px;letter-spacing:.02em}
+.kk-ed-polje{margin-top:16px}
+.kk-ed-red{display:flex;flex-wrap:wrap;gap:16px}
+.kk-boje{display:flex;flex-wrap:wrap;gap:6px}
+.kk-boja{appearance:none;-webkit-appearance:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:500;padding:4px 12px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--surface);transition:.2s}
+.kk-boja:hover{border-color:var(--ink)}
+.kk-boja i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.kk-boja[aria-pressed=true]{border-color:var(--oak);background:var(--oak-soft);box-shadow:inset 0 0 0 1px var(--oak)}
+.kk-ed-cena{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:.9rem}
+.kk-ed-cena span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.kk-link{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;cursor:pointer;display:inline-block;margin-top:12px;font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--oak);text-align:left}
+.kk-link:hover{text-decoration:underline}
+
+/* desni panel (tamni, kao na sajtu) */
+.kk-strana{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);max-height:calc(100vh - 100px);overflow:auto;background:var(--dark);color:var(--ondark);border-radius:var(--r);padding:clamp(18px,2.4vw,26px);display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+@media(max-width:1000px){.kk-strana{position:static;max-height:none}}
+.kk-strana>.kk-zbir{order:1}.kk-strana>.kk-popust{order:2}.kk-strana>.kk-napomena{order:3}
+.kk-strana>.kk-stavke,.kk-strana>.kk-prazno{order:4}.kk-strana>div:not([class]){order:5}
+.kk-strana>.kk-akcije{order:6}.kk-strana>.kk-link{order:7}.kk-strana>.kk-obavestenje{order:8}
+.kk-zbir{display:flex;flex-direction:column;gap:4px}
+.kk-zbir-naziv{font:400 .8rem var(--f-mono);letter-spacing:.02em;opacity:.7}
+.kk-zbir-desno{display:flex;flex-direction:column}
+.kk-zbir-stara{text-decoration:line-through;opacity:.55;font-variant-numeric:tabular-nums}
+.kk-zbir-iznos{font:720 clamp(2rem,3.6vw,2.6rem)/1.05 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kk-popust{font:600 .72rem var(--f-mono);color:#E7B07A;letter-spacing:.06em;text-transform:uppercase}
+.kk-napomena{font-size:.82rem;opacity:.65;margin-top:-6px}
+.kk-stavke{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.15);display:grid}
+.kk-stavke li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:.86rem}
+.kk-stavke li:last-child{border-bottom:0}
+.kk-stavke .n{opacity:.62;font-size:.8rem}
+.kk-stavke .v{grid-column:1}
+.kk-stavke .c{grid-column:2;grid-row:1/span 2;align-self:center;white-space:nowrap;font:500 .78rem var(--f-mono);text-align:right}
+.kk-prazno{opacity:.65;font-size:.88rem;margin:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.15)}
+.kk-strana .kk-upozorenje{color:#E9A092;font-weight:500}
+.kk-akcije{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kk-akcije .kk-siroko{grid-column:1/-1}
+.kk-strana .kk-link{color:var(--ondark);opacity:.6;margin-top:0}
+.kk-strana .kk-link:hover{opacity:1}
+.kk-obavestenje{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:.84rem;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kk-obavestenje button{appearance:none;border:0;background:none;padding:0;cursor:pointer;font-weight:600;text-decoration:underline;color:#E7B07A}
+
+/* dugmad (kao .btn na sajtu) */
+.kk-dugme{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:600 .92rem var(--f-body);padding:.78em 1.2em;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;text-decoration:none;cursor:pointer;position:relative;overflow:hidden;isolation:isolate;transition:color .35s var(--ease),border-color .35s;text-align:center;line-height:1.2}
+.kk-dugme::before{content:"";position:absolute;inset:0;background:var(--oak);transform:translateY(101%);transition:transform .45s var(--ease);z-index:-1}
+.kk-dugme:hover{color:var(--onoak);border-color:var(--oak)}
+.kk-dugme:hover::before{transform:none}
+.kk-dugme svg{width:18px;height:18px;flex:none}
+.kk-dugme[disabled]{opacity:.6;pointer-events:none}
+.kk-primarno{background:var(--oak);border-color:var(--oak);color:var(--onoak)}
+.kk-primarno::after{content:"→";transition:transform .35s var(--ease)}
+.kk-primarno:hover::after{transform:translateX(4px)}
+.kk-primarno::before{background:var(--ink)}
+.kk-primarno:hover{color:var(--bg);border-color:var(--ink)}
+.kk-strana .kk-dugme,.kk-upit-blok .kk-dugme,.kk-traka .kk-dugme{color:var(--ondark);border-color:rgba(255,255,255,.3)}
+.kk-strana .kk-dugme:hover,.kk-upit-blok .kk-dugme:hover,.kk-traka .kk-dugme:hover{color:var(--onoak);border-color:var(--oak)}
+.kk-strana .kk-primarno,.kk-upit-blok .kk-primarno,.kk-traka .kk-primarno{color:var(--onoak);border-color:var(--oak)}
+.kk-strana .kk-primarno::before,.kk-upit-blok .kk-primarno::before,.kk-traka .kk-primarno::before{background:var(--ondark)}
+.kk-strana .kk-primarno:hover,.kk-upit-blok .kk-primarno:hover,.kk-traka .kk-primarno:hover{color:var(--ink);border-color:var(--ondark)}
+.kk-sekundarno{border-color:var(--line)}
+
+/* upit (tamna kartica kao forma za kontakt na sajtu) */
+.kk-upit-blok{margin-top:clamp(24px,3vw,36px);max-width:780px;background:var(--dark);color:var(--ondark);border-radius:var(--r);padding:clamp(20px,3vw,32px)}
+.kk-upit{display:grid;gap:14px}
+.kk-upit-naslov{font:700 1.6rem/1.1 var(--f-display);margin:0}
+.kk-upit-uvod{opacity:.75;font-size:.95rem;margin:-4px 0 4px}
+.kk-upit-mreza{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.kk-upit-mreza{grid-template-columns:1fr}}
+.kk-upit label.kk-up{display:grid;gap:6px;font:400 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;opacity:.9}
+.kk-upit label.kk-up.siroko{grid-column:1/-1}
+.kk-upit input[type=text],.kk-upit input[type=tel],.kk-upit input[type=email],.kk-upit textarea{display:block;width:100%;font:400 1rem var(--f-body);text-transform:none;letter-spacing:0;padding:.8em .9em;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ondark);transition:border-color .25s,background .25s;color-scheme:dark}
+.kk-upit textarea{min-height:110px;resize:vertical}
+.kk-upit input:focus,.kk-upit textarea:focus{outline:none;border-color:#E7B07A;background:rgba(255,255,255,.08)}
+.kk-zamka{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.kk-skica{border:1px dashed rgba(255,255,255,.25);border-radius:10px;padding:14px;font-size:.86rem;display:grid;gap:8px;justify-items:start}
+.kk-skica strong{font-weight:600}
+.kk-skica ol{margin:0;padding-left:18px;opacity:.8;display:grid;gap:4px}
+.kk-skica .kk-pomoc,.kk-skica .kk-granice{color:var(--ondark);opacity:.65;margin:0}
+.kk-skica .kk-dugme{font-size:.86rem;padding:.6em 1.05em;margin-top:2px!important}
+.kk-skica-lista{display:flex;flex-wrap:wrap;gap:8px}
+.kk-skica-lista:empty{display:none}
+.kk-skica-sl{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.kk-skica-sl img{width:100%;height:100%;object-fit:cover;display:block}
+.kk-skica-sl button{appearance:none;border:0;cursor:pointer;position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:19px;font-size:14px}
+.kk-saglasnost{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;cursor:pointer;line-height:1.4}
+.kk-saglasnost input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border-radius:6px;border:1.5px solid rgba(255,255,255,.45);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.kk-saglasnost input::after{content:"";width:10px;height:6px;border-left:2px solid var(--onoak);border-bottom:2px solid var(--onoak);transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .2s var(--ease)}
+.kk-saglasnost input:checked{background:var(--oak);border-color:var(--oak)}
+.kk-saglasnost input:checked::after{transform:rotate(-45deg) scale(1)}
+.kk-saglasnost input:focus-visible{outline:2px solid #E7B07A;outline-offset:2px}
+.kk-upit-poruka{font-size:.88rem;min-height:1.2em}
+.kk-upit-poruka.greska{color:#E9A092}
+.kk-upit .kk-dugme[type=submit]{justify-self:start}
+.kk-hvala{padding:16px 18px;border-radius:10px;background:rgba(231,176,122,.12);border:1px solid rgba(231,176,122,.4);color:#F3D9BD;font-weight:600}
+
+/* donja traka sa cenom */
+.kk-traka{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--dark);color:var(--ondark);border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kk-traka-naziv{display:block;font:500 .66rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.kk-traka-iznos{font:720 1.35rem/1.1 var(--f-display);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-
-<div class="kk">
-  <h1 class="kk-naslov">Kalkulator nameštaja po meri</h1>
-  <p class="kk-podnaslov">Šta pravimo? Izaberite, pa složite po svojoj meri – cena se računa odmah.</p>
-  <div class="kk-izbor" role="tablist" aria-label="Izbor proizvoda">
-    <button type="button" class="kk-izbor-opcija" data-app="kuhinja" role="tab" aria-selected="false" aria-controls="kuhinja">
+  <section class="cfg-sec" id="konfigurator">
+    <div class="wrap kk-wrap">
+      <div class="sec-head rv">
+        <div><div class="eyebrow">Kalkulator</div><h2>Izračunajte cenu nameštaja</h2></div>
+        <p>Izaberite kuhinju ili ormar, unesite mere i rasporedite elemente u 3D prikazu. Okvirnu cenu vidite odmah, a ceo raspored nam šaljete jednim klikom.</p>
+      </div>
+      <div class="kk-izbor" role="tablist" aria-label="Izbor proizvoda">
+        <button type="button" class="kk-izbor-opcija" data-app="kuhinja" role="tab" aria-selected="false" aria-controls="kuhinja">
       <svg viewBox="0 0 120 100" aria-hidden="true"><rect x="10" y="12" width="100" height="26" rx="2" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="2.5"/><path d="M43 12v26M77 12v26" stroke="#9aa1ab" stroke-width="2"/><rect x="6" y="52" width="108" height="6" rx="1.5" fill="var(--akcenat)"/><rect x="10" y="58" width="100" height="34" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="2.5"/><path d="M43 58v34M77 58v34M10 69h33M10 80h33" stroke="#9aa1ab" stroke-width="2"/><path d="M58 52v-9h8" fill="none" stroke="#6b7280" stroke-width="2.5"/></svg>
       <span><span class="kk-izbor-naziv">Kuhinja</span><span class="kk-izbor-opis">Gornji i donji elementi, sudopera, mašina za suđe, fioke i žičani elementi</span></span>
       <span class="kk-oznaka"></span>
     </button>
-    <button type="button" class="kk-izbor-opcija" data-app="ormar" role="tab" aria-selected="false" aria-controls="ormar">
+        <button type="button" class="kk-izbor-opcija" data-app="ormar" role="tab" aria-selected="false" aria-controls="ormar">
       <svg viewBox="0 0 120 100" aria-hidden="true"><rect x="20" y="6" width="80" height="88" rx="2" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="2.5"/><path d="M60 6v88M20 22h80" stroke="#9aa1ab" stroke-width="2"/><rect x="54" y="50" width="2.5" height="12" fill="var(--akcenat)"/><rect x="63.5" y="50" width="2.5" height="12" fill="var(--akcenat)"/><path d="M34 34l6-4 6 4M40 30v-3" fill="none" stroke="var(--akcenat)" stroke-width="2.2"/><path d="M28 34h24" stroke="#6b7280" stroke-width="2"/></svg>
       <span><span class="kk-izbor-naziv">Ormar</span><span class="kk-izbor-opis">Visina, dubina, oblik, podela na delove, police, fioke, kačenje i ručke</span></span>
       <span class="kk-oznaka"></span>
     </button>
-  </div>
-</div>
-
-<!-- ====================== KUHINJA ====================== -->
-<div class="kk kk-app" id="kuhinja" hidden>
-  <h2 class="kk-naslov" id="kk-naslov"></h2>
-  <p class="kk-podnaslov" id="kk-podnaslov"></p>
-  <div class="kk-raspored">
-    <main class="kk-telo">
-      <section class="kk-sekcija" id="kk-korak1"></section>
-      <section class="kk-sekcija" id="kk-3d" hidden>
-        <h2 class="kk-sekcija-naslov">Raspored elemenata</h2>
-        <div class="kk-alati" id="kk-alati"></div>
-        <div class="kk-viewport" id="kk-viewport"><div class="kk-3d-poruka" id="kk-3d-poruka" hidden></div></div>
-        <p class="kk-pomoc">Prevucite za okretanje, točkić ili dva prsta za zum. Kliknite na element da ga podesite.</p>
-        <div class="kk-3d-dno">
-          <div id="kk-zidovi-raspored"></div>
-          <div class="kk-editor" id="kk-editor"></div>
+      </div>
+      <div class="kk-app" id="kuhinja" hidden>
+        <h3 class="kk-naslov" id="kk-naslov"></h3>
+        <p class="kk-podnaslov" id="kk-podnaslov"></p>
+        <div class="kk-raspored">
+          <div class="kk-telo">
+            <div class="kk-sekcija" id="kk-korak1"></div>
+            <div class="kk-sekcija" id="kk-3d" hidden>
+              <h4 class="kk-sekcija-naslov">Raspored elemenata</h4>
+              <div class="kk-alati" id="kk-alati"></div>
+              <div class="kk-viewport" id="kk-viewport"><div class="kk-3d-poruka" id="kk-3d-poruka" hidden></div></div>
+              <p class="kk-pomoc">Prevucite za okretanje, točkić ili dva prsta za zum. Kliknite na element da ga podesite.</p>
+              <div class="kk-3d-dno">
+                <div id="kk-zidovi-raspored"></div>
+                <div class="kk-editor" id="kk-editor"></div>
+              </div>
+            </div>
+            <div class="kk-sekcija" id="kk-materijali"></div>
+            <div class="kk-sekcija kk-multi" id="kk-usluge"></div>
+          </div>
+          <aside class="kk-strana" id="kk-strana"></aside>
         </div>
-      </section>
-      <section class="kk-sekcija" id="kk-materijali"></section>
-      <section class="kk-sekcija kk-multi" id="kk-usluge"></section>
-    </main>
-    <aside class="kk-strana" id="kk-strana"></aside>
-  </div>
-  <section class="kk-upit-blok" id="kk-upit" hidden></section>
-</div>
-
-
-<!-- ====================== ORMAR ====================== -->
-<div class="kk kk-app" id="ormar" hidden>
-  <h2 class="kk-naslov" id="ko-naslov"></h2>
-  <p class="kk-podnaslov" id="ko-podnaslov"></p>
-  <div class="kk-raspored">
-    <main class="kk-telo">
-      <section class="kk-sekcija" id="ko-korak1"></section>
-      <section class="kk-sekcija" id="ko-3d" hidden>
-        <h2 class="kk-sekcija-naslov">Podela ormara</h2>
-        <div class="kk-alati" id="ko-alati"></div>
-        <div class="kk-viewport" id="ko-viewport"><div class="kk-3d-poruka" id="ko-3d-poruka" hidden></div></div>
-        <p class="kk-pomoc">Prevucite za okretanje, točkić ili dva prsta za zum. Kliknite na deo ormara da ga podesite.</p>
-        <div class="kk-3d-dno">
-          <div id="ko-zidovi-raspored"></div>
-          <div class="kk-editor" id="ko-editor"></div>
+        <div class="kk-upit-blok" id="kk-upit" hidden></div>
+      </div>
+      <div class="kk-app" id="ormar" hidden>
+        <h3 class="kk-naslov" id="ko-naslov"></h3>
+        <p class="kk-podnaslov" id="ko-podnaslov"></p>
+        <div class="kk-raspored">
+          <div class="kk-telo">
+            <div class="kk-sekcija" id="ko-korak1"></div>
+            <div class="kk-sekcija" id="ko-3d" hidden>
+              <h4 class="kk-sekcija-naslov">Podela ormara</h4>
+              <div class="kk-alati" id="ko-alati"></div>
+              <div class="kk-viewport" id="ko-viewport"><div class="kk-3d-poruka" id="ko-3d-poruka" hidden></div></div>
+              <p class="kk-pomoc">Prevucite za okretanje, točkić ili dva prsta za zum. Kliknite na deo ormara da ga podesite.</p>
+              <div class="kk-3d-dno">
+                <div id="ko-zidovi-raspored"></div>
+                <div class="kk-editor" id="ko-editor"></div>
+              </div>
+            </div>
+            <div class="kk-sekcija" id="ko-vrata"></div>
+            <div class="kk-sekcija" id="ko-rucke"></div>
+            <div class="kk-sekcija kk-multi" id="ko-usluge"></div>
+          </div>
+          <aside class="kk-strana" id="ko-strana"></aside>
         </div>
-      </section>
-      <section class="kk-sekcija" id="ko-vrata"></section>
-      <section class="kk-sekcija" id="ko-rucke"></section>
-      <section class="kk-sekcija kk-multi" id="ko-usluge"></section>
-    </main>
-    <aside class="kk-strana" id="ko-strana"></aside>
-  </div>
-  <section class="kk-upit-blok" id="ko-upit" hidden></section>
-</div>
+        <div class="kk-upit-blok" id="ko-upit" hidden></div>
+      </div>
+    </div>
+  </section>
 
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="three.min.js"><\/script>')</script>
+<!-- SVE CENE SU U FAJLU cene.js -->
+<script src="cene.js"></script>
 <script>
+(function(){
 /* #####################################################################
    KUHINJA — podešavanja u CONFIG_KUHINJA, cene u cene.js
    ##################################################################### */
@@ -263,7 +354,7 @@
 function spojiCene(osnova,kljuc){
   const sve=window.CENE,c=sve&&sve[kljuc];
   if(!c){const p=document.createElement("p");p.style.cssText="margin:16px;padding:12px 14px;background:#fee2e2;color:#991b1b;border-radius:8px;font:14px system-ui";
-    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao index.html.";document.body.prepend(p);return osnova;}
+    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao stranica sajta.";document.body.prepend(p);return osnova;}
   const dub=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))dub(a[k],v);else a[k]=v;}return a;};
   return dub(dub(osnova,{valuta:sve.valuta||"RSD"}),JSON.parse(JSON.stringify(c)));
 }
@@ -276,16 +367,16 @@ const CONFIG_KUHINJA = spojiCene({
   podnaslov: "Izaberite oblik i mere, rasporedite elemente u 3D prikazu – cena se računa odmah.",
   ukupnoNaziv: "Okvirna cena",
   napomena: "Cena je okvirna. Tačnu ponudu dobijate nakon merenja i 3D projekta.",
-  akcenat: "#c7262d",
+  akcenat: "#9C5F27",
   prikaziCeneOpcija: true,
   prikaziCeneStavki: true,
 
-  whatsapp: "+381600000000",
-  viber: "+381600000000",
+  whatsapp: "+381658649091",
+  viber: "+381658649091",
   planerUrl: "", planerNatpis: "Nacrtaj u planeru",
   upit: {
     url: "",                       // POST multipart/form-data; prazno = slanje preko e-mail programa
-    email: "info@vasa-firma.rs",
+    email: "milicevic.srdjan979@gmail.com",
     naslov: "Pošaljite upit",
     uvod: "Pošaljite nam izbor i raspored, javićemo se sa tačnom ponudom.",
     saglasnost: "Slažem se da me kontaktirate povodom ovog upita.",
@@ -538,7 +629,7 @@ function napravi3D(host){
     const l=new T3.LineSegments(eg2,linMat);l.position.set(s/2,y+h/2,d/2+.5);l.renderOrder=999;eg.add(l);}
   function natpis(p,txt,x,y,z){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
     g.fillStyle="rgba(255,255,255,.92)";g.beginPath();if(g.roundRect)g.roundRect(8,20,496,88,44);else g.rect(8,20,496,88);g.fill();
-    g.fillStyle="#1f2a37";g.font="700 54px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,256,66);
+    g.fillStyle="#1D231F";g.font="600 54px Figtree,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,256,66);
     const tx=new T3.CanvasTexture(c);tx.encoding=T3.sRGBEncoding;const m=new T3.SpriteMaterial({map:tx,depthTest:false,transparent:true});extra.push(tx,m);
     const sp=new T3.Sprite(m);sp.scale.set(84,21,1);sp.position.set(x,y,z);sp.renderOrder=998;p.add(sp);}
   function granice(){const a=br(S.zid.a),b=br(S.zid.b),c=br(S.zid.c);let x=Math.max(a,60),z=LD;
@@ -876,8 +967,10 @@ window.KalkulatorKuhinje={stanje:()=>S,postavi:n=>{S=Object.assign(nov(),n);uskl
 }
 
 }
+})();
 </script>
 <script>
+(function(){
 /* #####################################################################
    ORMAR — podešavanja u CONFIG_ORMAR, cene u cene.js
    ##################################################################### */
@@ -886,7 +979,7 @@ window.KalkulatorKuhinje={stanje:()=>S,postavi:n=>{S=Object.assign(nov(),n);uskl
 function spojiCene(osnova,kljuc){
   const sve=window.CENE,c=sve&&sve[kljuc];
   if(!c){const p=document.createElement("p");p.style.cssText="margin:16px;padding:12px 14px;background:#fee2e2;color:#991b1b;border-radius:8px;font:14px system-ui";
-    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao index.html.";document.body.prepend(p);return osnova;}
+    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao stranica sajta.";document.body.prepend(p);return osnova;}
   const dub=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))dub(a[k],v);else a[k]=v;}return a;};
   return dub(dub(osnova,{valuta:sve.valuta||"RSD"}),JSON.parse(JSON.stringify(c)));
 }
@@ -899,14 +992,14 @@ const CONFIG_ORMAR = spojiCene({
   podnaslov: "Izaberite oblik i mere, podelite ormar na delove i uredite svaki deo – cena se računa odmah.",
   ukupnoNaziv: "Okvirna cena",
   napomena: "Cena je okvirna. Tačnu ponudu dobijate nakon merenja i 3D projekta.",
-  akcenat: "#c7262d",
+  akcenat: "#9C5F27",
   prikaziCeneOpcija: true,
   prikaziCeneStavki: true,
   prikaziOdecu: true,           // u 3D prikazu okačena odeća na šipkama
 
-  whatsapp: "+381600000000",
-  viber: "+381600000000",
-  upit: { url: "", email: "info@vasa-firma.rs", naslov: "Pošaljite upit",
+  whatsapp: "+381658649091",
+  viber: "+381658649091",
+  upit: { url: "", email: "milicevic.srdjan979@gmail.com", naslov: "Pošaljite upit",
           uvod: "Pošaljite nam izbor i raspored, javićemo se sa tačnom ponudom.",
           saglasnost: "Slažem se da me kontaktirate povodom ovog upita.", skicaMaxSlika: 20 },
 
@@ -1161,7 +1254,7 @@ function napravi3D(host){
     const l=new T3.LineSegments(e2,linMat);l.position.set(s/2,h/2,d/2);l.renderOrder=999;eg.add(l);}
   function natpis(p,txt,x,y,z){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
     g.fillStyle="rgba(255,255,255,.92)";g.beginPath();if(g.roundRect)g.roundRect(8,20,496,88,44);else g.rect(8,20,496,88);g.fill();
-    g.fillStyle="#1f2a37";g.font="700 54px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,256,66);
+    g.fillStyle="#1D231F";g.font="600 54px Figtree,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,256,66);
     const tx=new T3.CanvasTexture(c);tx.encoding=T3.sRGBEncoding;const m=new T3.SpriteMaterial({map:tx,depthTest:false,transparent:true});extra.push(tx,m);
     const sp=new T3.Sprite(m);sp.scale.set(84,21,1);sp.position.set(x,y,z);sp.renderOrder=998;p.add(sp);}
   function granice(){const a=br(S.zid.a),b=br(S.zid.b),c=br(S.zid.c),d=DUB();return{x:Math.max(a,60),z:S.oblik>=1?Math.max(b,S.oblik===2?c:0,d):d};}
@@ -1473,8 +1566,10 @@ window.KalkulatorOrmara={stanje:()=>S,postavi:n=>{S=Object.assign(nov(),n);uskla
 }
 
 }
+})();
 </script>
 <script>
+(function(){
 /* Izbor proizvoda – adresa sa #kuhinja ili #ormar otvara odmah taj kalkulator */
 {
 const apps={kuhinja:document.getElementById("kuhinja"),ormar:document.getElementById("ormar")};
@@ -1488,6 +1583,7 @@ dugmad.forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.app;izaberi(
 const pocetna=location.hash.slice(1);izaberi(apps[pocetna]?pocetna:null);
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(apps[h])izaberi(h);});
 }
+})();
 </script>
 </body>
 </html>
