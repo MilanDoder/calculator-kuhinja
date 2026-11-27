@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalkulator kuhinje i ormara</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>window.THREE||document.write('<script src="/three.min.js"><\/script>')</script>
+<script>window.THREE||document.write('<script src="three.min.js"><\/script>')</script>
+<!-- SVE CENE SU U FAJLU cene.js -->
+<script src="cene.js"></script>
 <style>
   /* VOICE: praktičan konfigurator za kupca, mirno i jasno
      IDEA: radionički crtež – kuhinja ili ormar kao numerisani moduli na zidovima A/B/C
@@ -254,18 +256,26 @@
 
 <script>
 /* #####################################################################
-   KUHINJA — podešavanja su u CONFIG_KUHINJA
+   KUHINJA — podešavanja u CONFIG_KUHINJA, cene u cene.js
    ##################################################################### */
 {
+/* Spaja podešavanja sa cenama iz cene.js (window.CENE). Liste iz cene.js zamenjuju cele liste. */
+function spojiCene(osnova,kljuc){
+  const sve=window.CENE,c=sve&&sve[kljuc];
+  if(!c){const p=document.createElement("p");p.style.cssText="margin:16px;padding:12px 14px;background:#fee2e2;color:#991b1b;border-radius:8px;font:14px system-ui";
+    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao index.html.";document.body.prepend(p);return osnova;}
+  const dub=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))dub(a[k],v);else a[k]=v;}return a;};
+  return dub(dub(osnova,{valuta:sve.valuta||"RSD"}),JSON.parse(JSON.stringify(c)));
+}
 /* =====================================================================
-   PODEŠAVANJA — sve cene, dimenzije i tekstovi se menjaju samo ovde
+   PODEŠAVANJA KUHINJE — tekstovi, mere i ponašanje.
+   SVE CENE SU U FAJLU cene.js (sekcija "kuhinja").
    ===================================================================== */
-const CONFIG_KUHINJA = {
+const CONFIG_KUHINJA = spojiCene({
   naslov: "Kalkulator cene kuhinje po meri",
   podnaslov: "Izaberite oblik i mere, rasporedite elemente u 3D prikazu – cena se računa odmah.",
   ukupnoNaziv: "Okvirna cena",
   napomena: "Cena je okvirna. Tačnu ponudu dobijate nakon merenja i 3D projekta.",
-  valuta: "RSD",
   akcenat: "#c7262d",
   prikaziCeneOpcija: true,
   prikaziCeneStavki: true,
@@ -281,7 +291,6 @@ const CONFIG_KUHINJA = {
     saglasnost: "Slažem se da me kontaktirate povodom ovog upita.",
     skicaMaxSlika: 20
   },
-  popust: { ukljuceno: false, procenat: 10, do: "", natpis: "" },
 
   // ---- DIMENZIJE (cm) ----
   dim: { sokla: 10, donjiVisina: 72, ploca: 4, donjiDubina: 58, gornjiOd: 145, gornjiVisina: 72, gornjiDubina: 33, prolaz: 120, visinaZida: 260 },
@@ -290,7 +299,6 @@ const CONFIG_KUHINJA = {
   sirinaMin: 15, sirinaMax: 150,   // granice za ručno zadatu širinu elementa (cm)
   krilaPreko: 60,          // element širi od ovoga dobija dva krila
 
-  // ---- OSNOVNE CENE (kao u prvoj verziji) ----
   modeli: [
     { naziv: "Jednostrana kuhinja", zidovi: ["a"] },
     { naziv: "Dvostrana kuhinja",   zidovi: ["a","b"] },
@@ -298,70 +306,9 @@ const CONFIG_KUHINJA = {
     { naziv: 'Kuhinja u "U"',       zidovi: ["a","b","c"] }
   ],
   zidMin: 0, zidMax: 1000,
-  frontovi: [   // cena po dužnom metru; boja/hrapavost za 3D
-    { naziv: "Univer",           cena: 42400, swatch: "univer", boja: "#c8955e", hrapavost: .7 },
-    { naziv: "Medijapan MAT",    cena: 54600, swatch: "mat",    boja: "#8fa39a", hrapavost: .85 },
-    { naziv: "Medijapan SJAJ",   cena: 57800, swatch: "sjaj",   boja: "#eceeed", hrapavost: .12 },
-    { naziv: "Medijapan RUSTIK", cena: 70600, swatch: "rustik", boja: "#e9e0cf", hrapavost: .75 }
-  ],
-  radnePloce: [
-    { naziv: "Univer",          cena: 7600,  swatch: "rp-univer",    boja: "#d6b086", hrapavost: .7 },
-    { naziv: "Kompakt osnovni", cena: 13900, swatch: "rp-kompakt",   boja: "#4b5057", hrapavost: .6 },
-    { naziv: "Kompakt premium", cena: 20500, swatch: "rp-kompakt-p", boja: "#2b2d31", hrapavost: .45 },
-    { naziv: "Granit",          cena: 25900, swatch: "rp-granit",    boja: "#3e3e40", hrapavost: .35 },
-    { naziv: "Kvarc",           cena: 32300, swatch: "rp-kvarc",     boja: "#f1f0ec", hrapavost: .25 }
-  ],
-  klizaci: [
-    { naziv: "Običan klizač - Soft roll",         cena: 550 },
-    { naziv: "Teleskopski klizač",                cena: 1200 },
-    { naziv: "Teleskopski klizač sa usporivačem", cena: 1200 },
-    { naziv: "Gras Nova pro",                     cena: 7200 }
-  ],
-  cenaFiokeBezKlizaca: 2400,
-
-  // ---- GORNJI ELEMENTI (primer cena – menjajte po svom cenovniku) ----
-  gornji: {
-    cenaPolice: 1200, maxPolica: 4, podrazumevanoPolica: 2,
-    vodoravnaDoplata: 6500,   // podizni mehanizam
-    frontovi: [
-      { id: "puni",   naziv: "Puni front",         cenaPoKrilu: 0 },
-      { id: "staklo", naziv: "Al. ram sa staklom", cenaPoKrilu: 4500 },
-      { id: "ram",    naziv: "Al. ram bez stakla", cenaPoKrilu: 3200 }
-    ],
-    unutrasnjost: [
-      { naziv: "Bela",        boja: "#f4f4f2", cena: 0 },
-      { naziv: "Svetlo siva", boja: "#c9cbcd", cena: 1500 },
-      { naziv: "Antracit",    boja: "#3d4045", cena: 2000 },
-      { naziv: "Hrast dekor", boja: "#c49a6c", cena: 2500 }
-    ]
-  },
-  // ---- DONJI ELEMENTI ----
-  donji: {
-    cenaPolice: 1200, maxPolica: 3, podrazumevanoPolica: 1,
-    maxFioka: 5, podrazumevanoFioka: 3, podrazumevaniKlizac: 1,
-    sudopere: [
-      { naziv: "60 cm – jedno korito",    sirina: 60,  cena: 9500,  ocednik: false },
-      { naziv: "80 cm – sa ocednikom",    sirina: 80,  cena: 12500, ocednik: true },
-      { naziv: "90 cm – sa ocednikom",    sirina: 90,  cena: 14500, ocednik: true },
-      { naziv: "100 cm – sa ocednikom",   sirina: 100, cena: 16500, ocednik: true }
-    ],
-    masine: [   // prilagodba elementa i front za ugradnu mašinu (aparat nije uključen)
-      { naziv: "45 cm", sirina: 45, cena: 3500 },
-      { naziv: "60 cm", sirina: 60, cena: 4000 }
-    ],
-    zicani: [
-      { naziv: "Korpa za flaše 15 cm", sirina: 15, cena: 4500 },
-      { naziv: "Korpa za flaše 20 cm", sirina: 20, cena: 5200 },
-      { naziv: "Cargo korpa 30 cm",    sirina: 30, cena: 6800 }
-    ]
-  },
-
-  usluge: [ { naziv: "Usluge električara", cena: 6000, ikona: "struja" },
-            { naziv: "Usluge vodoinstalatera", cena: 6000, ikona: "voda" } ],
-
-  skriveneStavke: [ { naziv: "Prevoz", cena: 8000 }, { naziv: "Silikon", cena: 1000 },
-                    { naziv: "Otvor", cena: 600 }, { naziv: "Sitan okov", cena: 3300 } ]
-};
+  gornji: { maxPolica: 4, podrazumevanoPolica: 2 },
+  donji:  { maxPolica: 3, podrazumevanoPolica: 1, maxFioka: 5, podrazumevanoFioka: 3, podrazumevaniKlizac: 1 }
+}, "kuhinja");
 
 /* ===================== GRAFIKA ZA KARTICE ===================== */
 const A_ = "var(--akcenat)";
@@ -932,19 +879,26 @@ window.KalkulatorKuhinje={stanje:()=>S,postavi:n=>{S=Object.assign(nov(),n);uskl
 </script>
 <script>
 /* #####################################################################
-   ORMAR — podešavanja su u CONFIG_ORMAR
+   ORMAR — podešavanja u CONFIG_ORMAR, cene u cene.js
    ##################################################################### */
 {
+/* Spaja podešavanja sa cenama iz cene.js (window.CENE). Liste iz cene.js zamenjuju cele liste. */
+function spojiCene(osnova,kljuc){
+  const sve=window.CENE,c=sve&&sve[kljuc];
+  if(!c){const p=document.createElement("p");p.style.cssText="margin:16px;padding:12px 14px;background:#fee2e2;color:#991b1b;border-radius:8px;font:14px system-ui";
+    p.textContent="Cene nisu učitane: fajl cene.js mora biti u istom folderu kao index.html.";document.body.prepend(p);return osnova;}
+  const dub=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))dub(a[k],v);else a[k]=v;}return a;};
+  return dub(dub(osnova,{valuta:sve.valuta||"RSD"}),JSON.parse(JSON.stringify(c)));
+}
 /* =====================================================================
-   PODEŠAVANJA — SVE CENE, MERE I TEKSTOVI SU OVDE
-   Cene su primer (proizvoljne) – zamenite ih svojim cenovnikom.
+   PODEŠAVANJA ORMARA — tekstovi, mere i ponašanje.
+   SVE CENE SU U FAJLU cene.js (sekcija "ormar").
    ===================================================================== */
-const CONFIG_ORMAR = {
+const CONFIG_ORMAR = spojiCene({
   naslov: "Kalkulator ormara po meri",
   podnaslov: "Izaberite oblik i mere, podelite ormar na delove i uredite svaki deo – cena se računa odmah.",
   ukupnoNaziv: "Okvirna cena",
   napomena: "Cena je okvirna. Tačnu ponudu dobijate nakon merenja i 3D projekta.",
-  valuta: "RSD",
   akcenat: "#c7262d",
   prikaziCeneOpcija: true,
   prikaziCeneStavki: true,
@@ -955,7 +909,6 @@ const CONFIG_ORMAR = {
   upit: { url: "", email: "info@vasa-firma.rs", naslov: "Pošaljite upit",
           uvod: "Pošaljite nam izbor i raspored, javićemo se sa tačnom ponudom.",
           saglasnost: "Slažem se da me kontaktirate povodom ovog upita.", skicaMaxSlika: 20 },
-  popust: { ukljuceno: false, procenat: 10, do: "", natpis: "" },
 
   // ---- MERE (cm) ----
   mere: {
@@ -978,52 +931,15 @@ const CONFIG_ORMAR = {
     { naziv: 'Ugaoni – "L"',    zidovi: ["a","b"] },
     { naziv: 'U obliku "U"',    zidovi: ["a","b","c"] }
   ],
-
-  // ---- CENE ----
-  korpusPoM2: 9500,            // po m² prednje površine, za dubinu 60 cm (srazmerno se menja sa dubinom)
-  frontovi: [                  // cena po m² fronta; boja/hrapavost za 3D
-    { naziv: "Univer",           cenaPoM2: 6500,  swatch: "univer", boja: "#c8955e", hrapavost: .7 },
-    { naziv: "Univer bela",      cenaPoM2: 6000,  swatch: "bela",   boja: "#f3f2ef", hrapavost: .6 },
-    { naziv: "Medijapan MAT",    cenaPoM2: 11500, swatch: "mat",    boja: "#8fa39a", hrapavost: .85 },
-    { naziv: "Medijapan SJAJ",   cenaPoM2: 13500, swatch: "sjaj",   boja: "#e8ecea", hrapavost: .12 },
-    { naziv: "Medijapan RUSTIK", cenaPoM2: 15500, swatch: "rustik", boja: "#e9e0cf", hrapavost: .75 }
-  ],
-  ogledaloPoM2: 9000,           // umesto fronta, kada je izabrano ogledalo
-  tipoviVrata: [
-    { id: "krilna", naziv: "Krilna vrata", opis: "šarke po krilu", cenaSarkePoKrilu: 1400 },
-    { id: "klizna", naziv: "Klizna vrata", opis: "sistem po metru", sistemPoMetru: 9000, sirinaKrila: 100 }
-  ],
   ispunaKliznih: [
     { id: "front", naziv: "Ceo front" },
     { id: "naizmenicno", naziv: "Naizmenično ogledalo" },
     { id: "ogledalo", naziv: "Sva ogledala" }
   ],
-  nadgradnja: { visina: 45, cenaPoDelu: 2500, minVisinaOrmara: 220 },
-  rucke: [   // cena po komadu (jedna po krilu)
-    { naziv: "Bez ručke (tip-on)",   cena: 900,  tip: "bez" },
-    { naziv: "Štangla alu 128 mm",   cena: 450,  tip: "stangla", boja: "#b9bdc3", duzina: 12.8 },
-    { naziv: "Štangla crna 192 mm",  cena: 650,  tip: "stangla", boja: "#1d1f22", duzina: 19.2 },
-    { naziv: "Dugme",                cena: 350,  tip: "dugme",   boja: "#9aa0a6" },
-    { naziv: "Profil cela visina",   cena: 1800, tip: "profil",  boja: "#b9bdc3" }
-  ],
+  nadgradnja: { visina: 45, minVisinaOrmara: 220 },
   podrazumevanaRucka: 1,
-  unutrasnjost: [   // doplata po m² dela
-    { naziv: "Bela",        boja: "#f4f4f2", cenaPoM2: 0 },
-    { naziv: "Svetlo siva", boja: "#c9cbcd", cenaPoM2: 600 },
-    { naziv: "Antracit",    boja: "#3d4045", cenaPoM2: 900 },
-    { naziv: "Hrast dekor", boja: "#c49a6c", cenaPoM2: 1200 }
-  ],
-  policaPoMetru: 2200,      // cena police po metru širine
   maxPolica: 8,
-  cenaSipke: 1500,          // šipka + nosači (+ polica iznad šipke)
-  fiokaKutija: 3200,        // kutija i front unutrašnje fioke
   maxFioka: 6,
-  klizaci: [
-    { naziv: "Soft roll",                     cena: 550 },
-    { naziv: "Teleskopski",                   cena: 1200 },
-    { naziv: "Teleskopski sa usporivačem",    cena: 1900 },
-    { naziv: "Gras Nova pro",                 cena: 7200 }
-  ],
   podrazumevaniKlizac: 2,
   // Brzi izbor unutrašnje podele (podela dela)
   podele: [
@@ -1032,11 +948,8 @@ const CONFIG_ORMAR = {
     { naziv: "Fioke + kačenje",  fioke: 3, kacenje: 1, police: 1 },
     { naziv: "Dve šipke",        fioke: 0, kacenje: 2, police: 1 },
     { naziv: "Fioke + police",   fioke: 4, kacenje: 0, police: 3 }
-  ],
-  usluge: [ { naziv: "Montaža", cena: 15000, ikona: "montaza" },
-            { naziv: "Demontaža starog ormara", cena: 6000, ikona: "demontaza" } ],
-  skriveneStavke: [ { naziv: "Prevoz", cena: 8000 }, { naziv: "Sitan okov", cena: 2500 } ]
-};
+  ]
+}, "ormar");
 
 /* ===================== GRAFIKA ZA KARTICE ===================== */
 const A_="var(--akcenat)";
