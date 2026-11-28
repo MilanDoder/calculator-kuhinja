@@ -4,15 +4,28 @@
    Menjajte samo brojeve (i nazive ako treba); ne brišite navodnike i zareze.
    Sve posle "window.CENE =" je čist JSON – isti format kasnije može da vrati
    API iz baze (vidi dokument "Kalkulator – kako se računa cena").
+
+   KUHINJA – šta znače pojedine stavke:
+   - frontovi / radnePloce: cena po dužnom metru zida (gornji + donji deo zajedno).
+   - gornji.frontovi: doplata po krilu vrata gornjeg elementa (pun front je uračunat).
+   - donji.rerne / donji.frizideri: doplata za element za ugradni aparat (bez aparata).
+   - prazanProstor: koliki deo cene po metru otpada na gornji (0.4 = 40 %) i donji
+     deo (0.6 = 60 %). Kad kupac ukloni element ili ostavi mesto za klasičan šporet
+     ili frižider, cena se umanjuje za taj deo; gde nema radne ploče, ne računa se ni ploča.
+
+   ORMAR – ugaoniElementi: korpus, front, police i šarke ugaonog elementa računaju se
+   kao i za ostatak ormara; "doplata" je dodatak za ugaoni okov i obradu (po uglu).
    ===================================================================== */
 window.CENE = {
   "valuta": "RSD",
   "kuhinja": {
     "frontovi": [
       { "naziv": "Univer", "cena": 42400, "swatch": "univer", "boja": "#c8955e", "hrapavost": 0.7 },
-      { "naziv": "Medijapan MAT", "cena": 54600, "swatch": "mat", "boja": "#8fa39a", "hrapavost": 0.85 },
-      { "naziv": "Medijapan SJAJ", "cena": 57800, "swatch": "sjaj", "boja": "#eceeed", "hrapavost": 0.12 },
-      { "naziv": "Medijapan RUSTIK", "cena": 70600, "swatch": "rustik", "boja": "#e9e0cf", "hrapavost": 0.75 }
+      { "naziv": "Fabrički medijapan", "cena": 51000, "swatch": "fabricki", "boja": "#e4e0d8", "hrapavost": 0.5 },
+      { "naziv": "Farbani medijapan MAT", "cena": 54600, "swatch": "mat", "boja": "#8fa39a", "hrapavost": 0.85 },
+      { "naziv": "Farbani medijapan SJAJ", "cena": 57800, "swatch": "sjaj", "boja": "#eceeed", "hrapavost": 0.12 },
+      { "naziv": "Furnir", "cena": 62000, "swatch": "furnir", "boja": "#a8743f", "hrapavost": 0.55 },
+      { "naziv": "Rustik front", "cena": 70600, "swatch": "rustik", "boja": "#e9e0cf", "hrapavost": 0.75 }
     ],
     "radnePloce": [
       { "naziv": "Univer", "cena": 7600, "swatch": "rp-univer", "boja": "#d6b086", "hrapavost": 0.7 },
@@ -32,9 +45,9 @@ window.CENE = {
       "cenaPolice": 1200,
       "vodoravnaDoplata": 6500,
       "frontovi": [
-        { "id": "puni", "naziv": "Puni front", "cenaPoKrilu": 0 },
-        { "id": "staklo", "naziv": "Al. ram sa staklom", "cenaPoKrilu": 4500 },
-        { "id": "ram", "naziv": "Al. ram bez stakla", "cenaPoKrilu": 3200 }
+        { "id": "puni", "naziv": "Pun front", "cenaPoKrilu": 0 },
+        { "id": "ramstaklo", "naziv": "Ram sa staklom", "cenaPoKrilu": 5500 },
+        { "id": "staklo", "naziv": "Alu ram sa staklom", "cenaPoKrilu": 4500 }
       ],
       "unutrasnjost": [
         { "naziv": "Bela", "boja": "#f4f4f2", "cena": 0 },
@@ -59,7 +72,17 @@ window.CENE = {
         { "naziv": "Korpa za flaše 15 cm", "sirina": 15, "cena": 4500 },
         { "naziv": "Korpa za flaše 20 cm", "sirina": 20, "cena": 5200 },
         { "naziv": "Cargo korpa 30 cm", "sirina": 30, "cena": 6800 }
+      ],
+      "rerne": [
+        { "naziv": "Ugradna rerna 60 cm, ispod radne ploče", "sirina": 60, "cena": 5000 }
+      ],
+      "frizideri": [
+        { "naziv": "Visoki element za ugradni frižider 60 cm", "sirina": 60, "cena": 15000 }
       ]
+    },
+    "prazanProstor": {
+      "udeoGornjih": 0.4,
+      "udeoDonjih": 0.6
     },
     "usluge": [
       { "naziv": "Usluge električara", "cena": 6000, "ikona": "struja" },
@@ -95,6 +118,10 @@ window.CENE = {
     "nadgradnja": {
       "cenaPoDelu": 2500
     },
+    "ugaoniElementi": [
+      { "id": "L", "naziv": "L ugaoni element", "opis": "Dva krila pod pravim uglom koja se otvaraju zajedno – ugao je jedan element, bez mrtvog prostora", "doplata": 4000 },
+      { "id": "kosi", "naziv": "Kosi ugaoni element", "opis": "Jedno koso krilo i dubok petougaoni prostor – najviše mesta za kačenje u uglu", "doplata": 6000 }
+    ],
     "rucke": [
       { "naziv": "Bez ručke (tip-on)", "cena": 900, "tip": "bez" },
       { "naziv": "Štangla alu 128 mm", "cena": 450, "tip": "stangla", "boja": "#b9bdc3", "duzina": 12.8 },
